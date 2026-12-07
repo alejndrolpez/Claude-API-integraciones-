@@ -106,3 +106,23 @@ Tras tu visto bueno empiezo la **Fase 1 (MVP)**: mapa, mi ubicación, test de co
 - Cloudflare speedtest: https://github.com/cloudflare/speedtest
 - M-Lab privacidad: https://www.measurementlab.net/privacy
 - DGT, instrucción autocaravanas 2026: https://www.dgt.es/comunicacion/notas-de-prensa/20260316-trafico-actualiza-instruccion-autocaravanas/
+
+---
+
+## 6. Revisión (7-dic-2026): web privada en lugar de app
+
+Petición: nada de app ni tiendas; una web de uso privado, o algo dentro de Claude.
+
+### ¿Dentro de Claude (artifact)? — No sirve para el núcleo
+Las páginas que Claude aloja (artifacts) son privadas por defecto, pero se ejecutan en un marco aislado que:
+- **bloquea la ubicación GPS** del navegador;
+- **bloquea cualquier conexión a otros servidores** (no hay test de velocidad, ni Overpass, ni rutas);
+- **bloquea imágenes remotas** (no se cargan teselas de mapa).
+Por tanto "¿Qué hay donde estoy?" y "Búscame sitio" no pueden funcionar ahí.
+
+### Propuesta: una sola página web estática, privada y gratis
+- **Un único `index.html`** (HTML + JavaScript, sin compilar, sin servidor propio): mapa Leaflet + OSM, GPS del navegador, test de velocidad con Cloudflare, Overpass y openrouteservice llamados desde el propio navegador, mediciones guardadas en el navegador (IndexedDB) con exportar/importar a fichero.
+- **Alojamiento privado gratis**: Cloudflare Pages + **Cloudflare Access** (plan gratuito hasta 50 usuarios), que pide un código enviado a **tu correo** antes de enseñar la página. Nadie más puede abrirla.
+- *Descartado*: GitHub Pages gratis (la web sería pública; la privada requiere plan de pago).
+- **Limitación de cualquier web**: el navegador no puede leer RSRP/RSRQ/SINR/banda ni en Android ni en iPhone. Solo test de velocidad, latencia, jitter y estabilidad. La pregunta del modelo de móvil deja de ser bloqueante.
+- Los datos pesados (Ookla, OpenCelliD) se preprocesan una vez y se sirven como ficheros JSON pequeños junto a la página.
