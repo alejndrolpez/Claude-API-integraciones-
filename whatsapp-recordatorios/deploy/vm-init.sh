@@ -39,6 +39,6 @@ fi
 
 # Ejecución diaria a las 8:00 y 20:00 (hora de Madrid).
 CRON="0 8,20 * * * . $ENVF; cd $APP/whatsapp-recordatorios && node --disable-warning=ExperimentalWarning src/cli.js todo --auto >> /home/wa/wa.log 2>&1 < /dev/null"
-( crontab -u wa -l 2>/dev/null | grep -v 'cli.js todo' ; echo "$CRON" ) | crontab -u wa -
+( crontab -u wa -l 2>/dev/null | grep -v 'cli.js todo' || true; echo "$CRON" ) | crontab -u wa -
 systemctl enable --now cron
 echo "Instalación completada."
