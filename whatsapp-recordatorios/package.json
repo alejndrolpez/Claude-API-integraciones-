@@ -1,0 +1,20 @@
+{
+  "name": "whatsapp-recordatorios",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prototipo: lee chats de WhatsApp (solo lectura) y propone recordatorios para Google Calendar",
+  "type": "module",
+  "bin": { "wa-recordatorios": "src/cli.js" },
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "test": "node --test --disable-warning=ExperimentalWarning \"test/*.test.js\"",
+    "start": "node --disable-warning=ExperimentalWarning src/cli.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.20.0",
+    "@whiskeysockets/baileys": "7.2.1",
+    "googleapis": "191.0.0",
+    "pino": "10.4.0",
+    "qrcode-terminal": "0.12.0"
+  }
+}

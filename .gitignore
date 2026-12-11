@@ -3,3 +3,11 @@ __pycache__/
 *.pyc
 .venv/
 .fatsecret_token.json
+
+# whatsapp-recordatorios: nunca subir sesión, mensajes ni tokens
+node_modules/
+.wa-recordatorios/
+*.db
+auth_info*/
+google-token.json
+google-credentials.json
