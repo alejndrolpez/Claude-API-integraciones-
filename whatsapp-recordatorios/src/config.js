@@ -31,7 +31,7 @@ export function cargarConfig(env = process.env) {
   return {
     ...POR_DEFECTO,
     ...leida,
-    modelo: env.CLAUDE_MODEL || 'claude-sonnet-5-5',
+    modelo: env.CLAUDE_MODEL || 'claude-opus-5-5',
     zonaHoraria: env.TZ_RECORDATORIOS || 'Europe/Madrid',
     rutas: r,
   };

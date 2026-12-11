@@ -13,7 +13,7 @@ function clienteFalso(recordatorios) {
     messages: {
       async create(params) {
         llamadas.push(params);
-        return { content: [{ type: 'tool_use', name: 'proponer_recordatorios', input: { recordatorios } }] };
+        return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ recordatorios }) }] };
       },
     },
   };
@@ -73,4 +73,19 @@ test('respuesta sin JSON válido no rompe nada', async () => {
   const r = await extraer({ store, cliente, config, ahora, log: () => {} });
   assert.deepEqual(r, []);
   assert.deepEqual(validarPropuestas('basura', new Set()), []);
+});
+
+test('pide JSON estructurado y no fuerza herramientas', async () => {
+  const store = preparar();
+  const cliente = clienteFalso([]);
+  await extraer({ store, cliente, config, ahora, log: () => {} });
+  const p = cliente.llamadas[0];
+  assert.equal(p.tool_choice, undefined);
+  assert.equal(p.output_config.format.type, 'json_schema');
+});
+
+test('una negativa del modelo no genera propuestas', async () => {
+  const store = preparar();
+  const cliente = { messages: { create: async () => ({ stop_reason: 'refusal', content: [] }) } };
+  assert.deepEqual(await extraer({ store, cliente, config, ahora, log: () => {} }), []);
 });

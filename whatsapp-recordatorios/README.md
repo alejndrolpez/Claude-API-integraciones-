@@ -42,7 +42,7 @@ $env:ANTHROPIC_API_KEY = "tu-clave"   # solo para esta ventana; no la guardes en
 | `revisar` | Pregunta por cada propuesta: `s` crea el evento, `n` la descarta, Enter la deja pendiente |
 | `todo` | `leer` + `extraer` + `revisar` |
 
-Variables opcionales: `CLAUDE_MODEL` (por defecto `claude-sonnet-5-5`), `TZ_RECORDATORIOS` (por defecto `Europe/Madrid`), `WA_RECORDATORIOS_DIR` (carpeta de datos).
+Variables opcionales: `CLAUDE_MODEL` (por defecto `claude-opus-5-5`), `TZ_RECORDATORIOS` (por defecto `Europe/Madrid`), `WA_RECORDATORIOS_DIR` (carpeta de datos).
 
 ## Limitaciones conocidas
 
