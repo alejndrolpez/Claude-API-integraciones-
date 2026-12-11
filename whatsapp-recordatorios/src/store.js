@@ -29,6 +29,10 @@ export function abrirStore(rutaDb) {
       evento_id TEXT
     );
     CREATE TABLE IF NOT EXISTS estado (clave TEXT PRIMARY KEY, valor TEXT);
+    CREATE TABLE IF NOT EXISTS alias_lid (
+      lid TEXT PRIMARY KEY,
+      pn TEXT NOT NULL
+    );
   `);
 
   const insMensaje = db.prepare(
@@ -40,8 +44,28 @@ export function abrirStore(rutaDb) {
      ON CONFLICT(jid) DO UPDATE SET nombre = COALESCE(excluded.nombre, chats.nombre)`
   );
 
+  const soloUsuario = (jid) => String(jid).split('@')[0].split(':')[0];
+
+  // WhatsApp identifica muchos chats con un id interno (@lid) en vez del teléfono.
+  // Guardamos la relación para poder usar el número de teléfono en la lista blanca.
+  const telefonoDeLid = (jid) => {
+    if (!String(jid).endsWith('@lid')) return null;
+    const pn = db.prepare('SELECT pn FROM alias_lid WHERE lid = ?').get(soloUsuario(jid))?.pn;
+    return pn ? `${pn}@s.whatsapp.net` : null;
+  };
+
   return {
     db,
+    guardarAlias(lid, pn) {
+      if (!lid || !pn) return;
+      db.prepare('INSERT INTO alias_lid (lid, pn) VALUES (?, ?) ON CONFLICT(lid) DO UPDATE SET pn = excluded.pn')
+        .run(soloUsuario(lid), soloUsuario(pn));
+    },
+    telefonoDeLid,
+    // Id con el que agrupar un chat: el teléfono si se conoce, si no el propio jid.
+    jidCanonico(jid) {
+      return telefonoDeLid(jid) || jid;
+    },
     guardarMensaje(m) {
       const r = insMensaje.run(m.id, m.chatJid, m.remitente ?? null, m.deMi ? 1 : 0, m.texto, m.timestamp);
       return r.changes === 1;
@@ -49,14 +73,28 @@ export function abrirStore(rutaDb) {
     guardarChat(jid, nombre) {
       upChat.run(jid, nombre ?? null);
     },
+    // Lista de chats uniendo el id interno (@lid) con su teléfono cuando se conoce.
     listarChats() {
-      return db.prepare(
+      const filas = db.prepare(
         `SELECT c.jid, c.nombre, COUNT(m.id) AS mensajes FROM chats c
-         LEFT JOIN mensajes m ON m.chat_jid = c.jid GROUP BY c.jid ORDER BY mensajes DESC`
+         LEFT JOIN mensajes m ON m.chat_jid = c.jid GROUP BY c.jid`
       ).all();
+      const unidos = new Map();
+      for (const f of filas) {
+        const clave = telefonoDeLid(f.jid) || f.jid;
+        const previo = unidos.get(clave) || { jid: clave, nombre: null, mensajes: 0 };
+        previo.mensajes += Number(f.mensajes);
+        if (f.jid === clave && f.nombre) previo.nombre = f.nombre;
+        else if (!previo.nombre && f.nombre) previo.nombre = f.nombre;
+        unidos.set(clave, previo);
+      }
+      return [...unidos.values()].sort((a, b) => b.mensajes - a.mensajes);
     },
     nombreChat(jid) {
-      return db.prepare('SELECT nombre FROM chats WHERE jid = ?').get(jid)?.nombre ?? null;
+      const propio = db.prepare('SELECT nombre FROM chats WHERE jid = ?').get(jid)?.nombre ?? null;
+      const tel = telefonoDeLid(jid);
+      const deTel = tel ? db.prepare('SELECT nombre FROM chats WHERE jid = ?').get(tel)?.nombre ?? null : null;
+      return deTel || propio;
     },
     mensajesDesde(timestamp) {
       return db.prepare(

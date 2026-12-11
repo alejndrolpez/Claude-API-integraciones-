@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 // Conexión a WhatsApp en SOLO LECTURA. Este módulo nunca envía nada:
 // no usa funciones de envío, de marcar como leído ni de presencia.
 
@@ -30,18 +33,45 @@ export function normalizar(wa) {
   };
 }
 
-export function procesarLote(store, { chats = [], contacts = [], messages = [] }) {
+const esLid = (jid) => typeof jid === 'string' && jid.endsWith('@lid');
+const esTelefono = (jid) => typeof jid === 'string' && jid.endsWith('@s.whatsapp.net');
+
+export function procesarLote(store, { chats = [], contacts = [], messages = [], lidPnMappings = [] }) {
+  for (const { lid, pn } of lidPnMappings) store.guardarAlias(lid, pn);
   for (const c of chats) if (c.id) store.guardarChat(c.id, c.name || c.subject || null);
+  for (const c of contacts) {
+    if (c.lid && esTelefono(c.id)) store.guardarAlias(c.lid, c.id);
+    if (c.phoneNumber && esLid(c.id)) store.guardarAlias(c.id, c.phoneNumber);
+  }
   for (const c of contacts) if (c.id && (c.name || c.notify)) store.guardarChat(c.id, c.name || c.notify);
   let nuevos = 0;
   for (const wa of messages) {
     const fila = normalizar(wa);
     if (!fila) continue;
+    const alt = wa.key.remoteJidAlt;
+    if (esLid(fila.chatJid) && esTelefono(alt)) store.guardarAlias(fila.chatJid, alt);
+    if (esTelefono(fila.chatJid) && esLid(alt)) store.guardarAlias(alt, fila.chatJid);
     store.guardarChat(fila.chatJid, null);
     if (!fila.chatJid.endsWith('@g.us') && !fila.deMi && wa.pushName) store.guardarChat(fila.chatJid, wa.pushName);
     if (store.guardarMensaje(fila)) nuevos++;
   }
   return nuevos;
+}
+
+// Baileys guarda en la carpeta de sesión ficheros "lid-mapping-<lid>_reverse.json"
+// con el teléfono de cada id interno. Los importamos sin conectar.
+export function importarAliasDeSesion(store, rutaAuth) {
+  if (!fs.existsSync(rutaAuth)) return 0;
+  let n = 0;
+  for (const f of fs.readdirSync(rutaAuth)) {
+    const m = f.match(/^lid-mapping-(\d+)_reverse\.json$/);
+    if (!m) continue;
+    try {
+      const pn = JSON.parse(fs.readFileSync(path.join(rutaAuth, f), 'utf8'));
+      if (typeof pn === 'string' && /^\d+$/.test(pn)) { store.guardarAlias(m[1], pn); n++; }
+    } catch { /* fichero dañado: se ignora */ }
+  }
+  return n;
 }
 
 // Conecta, escucha durante `segundos` (o hasta 15 s sin actividad) y se desconecta.
@@ -84,6 +114,7 @@ export async function pasada({ store, rutaAuth, segundos = 60, log = console.log
     sock.ev.on('messages.upsert', ({ messages }) => { total += procesarLote(store, { messages }); actividad(); });
     sock.ev.on('chats.upsert', (chats) => procesarLote(store, { chats }));
     sock.ev.on('contacts.upsert', (contacts) => procesarLote(store, { contacts }));
+    sock.ev.on('lid-mapping.update', (m) => procesarLote(store, { lidPnMappings: [m] }));
     sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
       if (qr) {
         log('Escanea este QR con WhatsApp > Dispositivos vinculados > Vincular un dispositivo:');
@@ -108,5 +139,6 @@ export async function pasada({ store, rutaAuth, segundos = 60, log = console.log
   // Tras escanear el QR WhatsApp pide reiniciar la conexión una vez.
   let resultado = await conectar();
   if (resultado === 'reiniciar') resultado = await conectar();
+  importarAliasDeSesion(store, rutaAuth);
   return total;
 }

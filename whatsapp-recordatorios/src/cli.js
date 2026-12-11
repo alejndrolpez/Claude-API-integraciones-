@@ -6,7 +6,7 @@ import { abrirStore } from './store.js';
 import { extraer } from './extractor.js';
 import { revisar } from './confirmar.js';
 import { crearFuncionEvento, clienteCalendarReal } from './calendar.js';
-import { pasada } from './whatsapp.js';
+import { pasada, importarAliasDeSesion } from './whatsapp.js';
 
 export const AYUDA = `wa-recordatorios: propone recordatorios a partir de tus chats de WhatsApp (solo lectura).
 
@@ -41,6 +41,7 @@ export async function main(argv = process.argv.slice(2)) {
   }
   const config = cargarConfig();
   const store = abrirStore(config.rutas.db);
+  importarAliasDeSesion(store, config.rutas.auth);
   try {
     const leer = (segundos) => pasada({ store, rutaAuth: config.rutas.auth, segundos });
     const hacerRevision = async () => {

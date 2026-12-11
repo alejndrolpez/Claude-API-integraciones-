@@ -30,8 +30,10 @@ export const HERRAMIENTA = {
   },
 };
 
-export function chatPermitido(jid, nombre, listaBlanca) {
-  return listaBlanca.some((c) => c === jid || (nombre && c.toLowerCase() === nombre.toLowerCase()));
+// jids: el id del chat y, si existe, su teléfono equivalente.
+export function chatPermitido(jids, nombre, listaBlanca) {
+  const lista = [].concat(jids).filter(Boolean);
+  return listaBlanca.some((c) => lista.includes(c) || (nombre && c.toLowerCase() === nombre.toLowerCase()));
 }
 
 const RE_FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -86,13 +88,15 @@ export async function extraer({ store, cliente, config, ahora = new Date(), log 
   const mensajes = store.mensajesDesde(desde);
   const porChat = new Map();
   for (const m of mensajes) {
-    if (!chatPermitido(m.chat_jid, store.nombreChat(m.chat_jid), listaBlanca)) continue;
-    if (!porChat.has(m.chat_jid)) porChat.set(m.chat_jid, []);
-    porChat.get(m.chat_jid).push(m);
+    const canonico = store.jidCanonico(m.chat_jid);
+    if (!chatPermitido([m.chat_jid, canonico], store.nombreChat(m.chat_jid), listaBlanca)) continue;
+    if (!porChat.has(canonico)) porChat.set(canonico, []);
+    porChat.get(canonico).push(m);
   }
 
   const creadas = [];
   for (const [jid, lista] of porChat) {
+    lista.sort((a, b) => a.timestamp - b.timestamp);
     const recientes = lista.slice(-MAX_MENSAJES_POR_CHAT);
     const nombre = store.nombreChat(jid) || jid;
     const respuesta = await cliente.messages.create({
