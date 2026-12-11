@@ -84,6 +84,10 @@ export async function pasada({ store, rutaAuth, segundos = 60, log = console.log
   const pino = (await import('pino')).default;
 
   const { state, saveCreds } = await useMultiFileAuthState(rutaAuth);
+  // Sin sesión y sin nadie mirando (cron) no tiene sentido mostrar un QR: se aborta.
+  if (!state.creds?.registered && !state.creds?.me && !process.stdout.isTTY) {
+    throw new Error('WhatsApp no está vinculado. Ejecuta "vincular" a mano en una terminal.');
+  }
   let total = 0;
 
   const conectar = () => new Promise((resolve, reject) => {
