@@ -16,10 +16,12 @@ export function diaSiguiente(fecha) {
   return f.toISOString().slice(0, 10);
 }
 
+const MARCA = '(Propuesto desde WhatsApp por wa-recordatorios)';
+
 export function eventoDesdePropuesta(p, zonaHoraria) {
   const base = {
     summary: p.titulo,
-    description: `${p.descripcion || ''}\n\n(Propuesto desde WhatsApp por wa-recordatorios)`.trim(),
+    description: `${p.descripcion || ''}\n\n${MARCA}`.trim(),
     reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: p.todo_el_dia ? 9 * 60 : 30 }] },
   };
   if (p.todo_el_dia) {
@@ -42,15 +44,26 @@ export function ventanaDuplicados(evento) {
 }
 
 // calendarApi: objeto con events.list/insert (googleapis calendar v3 o un doble de test).
-// Si ya existe un evento con el mismo título esos días, no crea otro y devuelve el existente.
+// No crea otro si esos días ya hay uno con el mismo título, o uno creado por este programa que empieza
+// a la misma hora (Claude puede titular distinto el mismo compromiso en otra pasada). Devuelve el existente.
+function mismoInicio(a, b) {
+  if (a.date || b.date) return a.date === b.date;
+  return Date.parse(a.dateTime) === Date.parse(b.dateTime);
+}
+
+export function buscarDuplicado(items, evento) {
+  const titulo = evento.summary.trim().toLowerCase();
+  return items.find((e) => (e.summary || '').trim().toLowerCase() === titulo
+    || ((e.description || '').includes(MARCA) && e.start && mismoInicio(e.start, evento.start)));
+}
+
 export function crearFuncionEvento(calendarApi, zonaHoraria) {
   return async (p) => {
     const evento = eventoDesdePropuesta(p, zonaHoraria);
     const existentes = await calendarApi.events.list({
-      calendarId: 'primary', q: p.titulo, singleEvents: true, maxResults: 20, ...ventanaDuplicados(evento),
+      calendarId: 'primary', singleEvents: true, maxResults: 250, ...ventanaDuplicados(evento),
     });
-    const igual = (existentes.data.items || []).find(
-      (e) => (e.summary || '').trim().toLowerCase() === p.titulo.trim().toLowerCase());
+    const igual = buscarDuplicado(existentes.data.items || [], evento);
     if (igual) return igual.id;
     const r = await calendarApi.events.insert({ calendarId: 'primary', requestBody: evento });
     return r.data.id;
