@@ -20,8 +20,25 @@ test('sumarMinutos sin desfase', () => {
 
 test('crearFuncionEvento inserta en el calendario principal', async () => {
   const llamadas = [];
-  const api = { events: { insert: async (a) => { llamadas.push(a); return { data: { id: 'ev9' } }; } } };
+  const api = { events: {
+    list: async () => ({ data: { items: [] } }),
+    insert: async (a) => { llamadas.push(a); return { data: { id: 'ev9' } }; },
+  } };
   const id = await crearFuncionEvento(api, 'Europe/Madrid')({ titulo: 'T', inicio: '2026-12-14', todo_el_dia: true });
   assert.equal(id, 'ev9');
   assert.equal(llamadas[0].calendarId, 'primary');
+});
+
+test('no duplica si ya existe un evento con el mismo título', async () => {
+  let inserts = 0;
+  const api = { events: {
+    list: async (a) => {
+      assert.ok(a.timeMin < '2026-12-22' && a.timeMax > '2026-12-22');
+      return { data: { items: [{ id: 'ya', summary: 'examen de maniobras ' }] } };
+    },
+    insert: async () => { inserts++; return { data: { id: 'nuevo' } }; },
+  } };
+  const id = await crearFuncionEvento(api, 'Europe/Madrid')({ titulo: 'Examen de maniobras', inicio: '2026-12-22', todo_el_dia: true });
+  assert.equal(id, 'ya');
+  assert.equal(inserts, 0);
 });

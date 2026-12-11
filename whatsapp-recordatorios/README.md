@@ -42,6 +42,8 @@ $env:ANTHROPIC_API_KEY = "tu-clave"   # solo para esta ventana; no la guardes en
 | `revisar` | Pregunta por cada propuesta: `s` crea el evento, `n` la descarta, Enter la deja pendiente |
 | `todo` | `leer` + `extraer` + `revisar` |
 
+**Modo automático:** `npm start -- todo --auto` (o `"autoCrear": true` en `config.json`) crea todas las propuestas sin preguntar. Antes de crear, busca en tu calendario un evento con el mismo título esos días para no duplicarlo.
+
 Variables opcionales: `CLAUDE_MODEL` (por defecto `claude-opus-5-5`), `TZ_RECORDATORIOS` (por defecto `Europe/Madrid`), `WA_RECORDATORIOS_DIR` (carpeta de datos).
 
 ## Limitaciones conocidas

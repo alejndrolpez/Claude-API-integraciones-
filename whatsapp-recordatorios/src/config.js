@@ -19,7 +19,7 @@ export function rutas(env = process.env) {
   };
 }
 
-const POR_DEFECTO = { chats: [], segundosPasada: 60 };
+const POR_DEFECTO = { chats: [], segundosPasada: 60, autoCrear: false };
 
 export function cargarConfig(env = process.env) {
   const r = rutas(env);

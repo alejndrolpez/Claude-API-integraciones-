@@ -17,11 +17,13 @@ Comandos:
   chats      Lista los chats vistos (JID y nombre) para rellenar la lista blanca en config.json.
   leer       Conecta un rato, guarda mensajes nuevos en local y se desconecta.
   extraer    Envía los mensajes nuevos de la lista blanca a Claude y guarda propuestas.
-  revisar    Te enseña cada propuesta; solo con "s" se crea en Google Calendar.
+  revisar    Te enseña cada propuesta; solo con "s" se crea en Google Calendar (o todas con --auto).
   todo       leer + extraer + revisar.
 
 Opciones:
   --dry-run  En revisar/todo: no llama a Google Calendar, solo muestra lo que haría.
+  --auto     En revisar/todo: crea todas las propuestas sin preguntar
+             (o pon "autoCrear": true en config.json). No duplica eventos que ya existan.
   --help     Muestra esta ayuda.
 
 Los datos se guardan en ~/.wa-recordatorios (cambia con WA_RECORDATORIOS_DIR).`;
@@ -35,6 +37,7 @@ async function clienteAnthropic() {
 export async function main(argv = process.argv.slice(2)) {
   const comando = argv.find((a) => !a.startsWith('--'));
   const dryRun = argv.includes('--dry-run');
+  const autoArg = argv.includes('--auto');
   if (!comando || argv.includes('--help') || argv.includes('-h')) {
     console.log(AYUDA);
     return;
@@ -50,7 +53,8 @@ export async function main(argv = process.argv.slice(2)) {
         const crearEvento = dryRun
           ? async () => { throw new Error('dry-run: no se llama a Calendar'); }
           : crearFuncionEvento(await clienteCalendarReal(config.rutas), config.zonaHoraria);
-        const r = await revisar({ store, crearEvento, preguntar: (q) => rl.question(q), dryRun });
+        const auto = autoArg || config.autoCrear === true;
+        const r = await revisar({ store, crearEvento, preguntar: (q) => rl.question(q), dryRun, auto });
         console.log(`\nResumen: ${r.creadas} creados, ${r.rechazadas} descartados, ${r.saltadas} pendientes.`);
       } finally { rl.close(); }
     };

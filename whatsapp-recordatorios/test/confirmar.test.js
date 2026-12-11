@@ -41,3 +41,20 @@ test('dry-run no llama a Calendar ni cambia el estado', async () => {
   assert.equal(llamadas, 0);
   assert.equal(store.propuestas('pendiente').length, 2);
 });
+
+test('modo automático crea todas sin preguntar', async () => {
+  const store = preparar(2);
+  let preguntas = 0;
+  const r = await revisar({ store, log: () => {}, auto: true, preguntar: async () => { preguntas++; return 'n'; },
+    crearEvento: async () => 'ev' });
+  assert.equal(preguntas, 0);
+  assert.equal(r.creadas, 2);
+  assert.equal(store.propuestas('pendiente').length, 0);
+});
+
+test('modo automático con dry-run tampoco llama a Calendar', async () => {
+  const store = preparar(1);
+  let llamadas = 0;
+  await revisar({ store, log: () => {}, auto: true, dryRun: true, preguntar: async () => '', crearEvento: async () => { llamadas++; } });
+  assert.equal(llamadas, 0);
+});

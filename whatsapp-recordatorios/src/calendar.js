@@ -33,10 +33,26 @@ export function eventoDesdePropuesta(p, zonaHoraria) {
   };
 }
 
-// calendarApi: objeto con events.insert (googleapis calendar v3 o un doble de test).
+// Ventana de búsqueda de duplicados: un día antes y uno después del inicio.
+export function ventanaDuplicados(evento) {
+  const inicio = evento.start.date ? `${evento.start.date}T00:00:00Z` : evento.start.dateTime;
+  const t = Date.parse(inicio);
+  const dia = 24 * 3600 * 1000;
+  return { timeMin: new Date(t - dia).toISOString(), timeMax: new Date(t + 2 * dia).toISOString() };
+}
+
+// calendarApi: objeto con events.list/insert (googleapis calendar v3 o un doble de test).
+// Si ya existe un evento con el mismo título esos días, no crea otro y devuelve el existente.
 export function crearFuncionEvento(calendarApi, zonaHoraria) {
   return async (p) => {
-    const r = await calendarApi.events.insert({ calendarId: 'primary', requestBody: eventoDesdePropuesta(p, zonaHoraria) });
+    const evento = eventoDesdePropuesta(p, zonaHoraria);
+    const existentes = await calendarApi.events.list({
+      calendarId: 'primary', q: p.titulo, singleEvents: true, maxResults: 20, ...ventanaDuplicados(evento),
+    });
+    const igual = (existentes.data.items || []).find(
+      (e) => (e.summary || '').trim().toLowerCase() === p.titulo.trim().toLowerCase());
+    if (igual) return igual.id;
+    const r = await calendarApi.events.insert({ calendarId: 'primary', requestBody: evento });
     return r.data.id;
   };
 }
