@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1411">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Cobertura en ruta</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="barra">
+  <h1>Cobertura en ruta</h1>
+  <span id="estadoPos" class="chip">Sin ubicación</span>
+</header>
+
+<main>
+  <section class="mapa-caja">
+    <div id="mapa" aria-label="Mapa"></div>
+    <div class="mapa-botones">
+      <button id="btnUbicar" class="sec peq">Ubicarme</button>
+      <button id="btnFijar" class="sec peq" aria-pressed="false">Fijar a mano</button>
+      <button id="btnBase" class="sec peq">Mi población</button>
+    </div>
+  </section>
+
+  <form id="formBuscar" class="buscar">
+    <label for="qPoblacion" class="oculto">Buscar población o dirección</label>
+    <input id="qPoblacion" type="search" placeholder="Buscar población o dirección" autocomplete="off">
+    <button class="sec" type="submit">Buscar</button>
+  </form>
+
+  <section class="acciones">
+    <button id="btnTest" class="grande prim">¿Qué hay donde estoy?</button>
+    <button id="btnSitio" class="grande" disabled title="Disponible en la Fase 3">Búscame sitio<small>Fase 3</small></button>
+  </section>
+
+  <section id="panelTest" class="panel" hidden>
+    <div class="cab">
+      <h2 id="tituloTest">Test de conexión</h2>
+      <button id="btnCancelar" class="sec peq">Cancelar</button>
+    </div>
+    <div class="progreso"><div id="barra"></div></div>
+    <p id="faseTxt" class="tenue">Preparando…</p>
+    <div class="cifras">
+      <div><span>Descarga</span><b id="vBajada">–</b><i>Mbps</i></div>
+      <div><span>Subida</span><b id="vSubida">–</b><i>Mbps</i></div>
+      <div><span>Latencia</span><b id="vLat">–</b><i>ms</i></div>
+      <div><span>Jitter</span><b id="vJit">–</b><i>ms</i></div>
+      <div><span>Estabilidad</span><b id="vEst">–</b><i id="vEstTxt">/100</i></div>
+      <div><span>Datos usados</span><b id="vMB">0</b><i>MB</i></div>
+    </div>
+    <svg id="grafica" class="grafica" role="img" aria-label="Descarga segundo a segundo"></svg>
+    <div id="streaming" class="streaming"></div>
+    <p id="peor" class="tenue"></p>
+
+    <form id="formGuardar" class="guardar" hidden>
+      <h3>Guardar medición</h3>
+      <div class="fila">
+        <label>Operador
+          <select id="gOperador"></select>
+        </label>
+        <label>Dispositivo
+          <select id="gDispositivo"></select>
+        </label>
+      </div>
+      <label>Nota (sitio, ruido, sombra, ¿se puede aparcar?)
+        <input id="gNota" type="text" maxlength="200">
+      </label>
+      <label class="check"><input id="gFav" type="checkbox"> Marcar como sitio favorito</label>
+      <div class="fila">
+        <button class="prim" type="submit">Guardar</button>
+        <button id="btnDescartar" class="sec" type="button">Descartar</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="cab">
+      <h2>Mis mediciones</h2>
+      <label class="check peq"><input id="soloFav" type="checkbox"> Solo favoritos</label>
+    </div>
+    <ul id="lista" class="lista"></ul>
+    <div class="fila envolver">
+      <button id="btnCSV" class="sec">Exportar CSV</button>
+      <button id="btnJSON" class="sec">Copia de seguridad</button>
+      <label class="sec boton-archivo">Restaurar copia<input id="fImportar" type="file" accept=".json,application/json"></label>
+    </div>
+  </section>
+
+  <details class="panel">
+    <summary><h2>Ajustes</h2></summary>
+    <div class="ajustes">
+      <label>Duración del test (segundos)
+        <input id="aDuracion" type="number" min="15" max="120" step="5">
+      </label>
+      <label>Tope de datos por test (MB)
+        <input id="aTope" type="number" min="50" max="5000" step="50">
+      </label>
+      <label>Mi operador
+        <select id="aOperador"></select>
+      </label>
+      <label>Dispositivo habitual
+        <select id="aDispositivo"></select>
+      </label>
+      <label>Población base
+        <input id="aBase" type="text">
+      </label>
+      <p class="tenue">Los ajustes y las mediciones se guardan solo en este navegador. Haz una copia de seguridad de vez en cuando.</p>
+    </div>
+  </details>
+
+  <details class="panel">
+    <summary><h2>Avisos importantes</h2></summary>
+    <ul class="avisos">
+      <li><b>Nada es cobertura garantizada.</b> El test mide este momento y este sitio; la red cambia con la hora, el tiempo y la gente conectada.</li>
+      <li><b>Aparcar no es acampar.</b> Dormir dentro de un coche bien estacionado es estacionar. Sacar mesas, sillas o toldos, o ocupar más espacio, es acampar y puede estar prohibido. Los ayuntamientos pueden limitar el estacionamiento por ordenanza: mira siempre las señales.</li>
+      <li>No aparques en fincas privadas, caminos con barrera o prohibición de paso, pistas forestales cerradas ni vados.</li>
+      <li><b>Privacidad.</b> Tu ubicación y tus mediciones no salen del dispositivo. Para funcionar, la página usa: teselas de mapa de OpenStreetMap (ven la zona que miras), el buscador Nominatim (solo cuando buscas) y los servidores de test de Cloudflare (ven tu IP y la conexión durante el test).</li>
+      <li>Mapa © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Test con <a href="https://speed.cloudflare.com">speed.cloudflare.com</a>. Velocidades recomendadas según la ayuda de Netflix (orientativas).</li>
+    </ul>
+  </details>
+</main>
+
+<div id="aviso" class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
