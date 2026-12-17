@@ -1,0 +1,37 @@
+{
+ "skill": "94bc71aa.2e380f98",
+ "harness": "1.1",
+ "name": "Suena ahora",
+ "prompt": "Widget de lo que suena en Spotify, estilo panel de salidas, en violeta, crema y amarillo, en español.",
+ "look": {
+  "level": 3,
+  "style": "Panel de salidas",
+  "idea": "Qué suena ahora en Spotify y a qué tempo",
+  "hero": "El título de la canción con su tempo en una ficha amarilla",
+  "archetype": "board",
+  "palette": "violeta oscuro, crema y amarillo",
+  "type": "default, título 17 a 34, datos 15",
+  "ownLook": true
+ },
+ "hosts": [
+  "open.spotify.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Spotify",
+  "tools": [
+   "get_currently_playing"
+  ],
+  "reads": [
+   "get_currently_playing"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 15
+  }
+ ]
+}
