@@ -1,0 +1,21 @@
+{"skill": "94bc71aa.ff4b2f02", "harness": "1.1", 
+ "name": "El tiempo aquí",
+ "prompt": "Widget del tiempo donde estoy (ºC, español): ahora, máxima y mínima, próximas horas y próximos días, estilo panel de salidas en violeta, crema y amarillo.",
+ "look": {
+  "level": 3,
+  "style": "Panel de salidas",
+  "idea": "Cuánto hace ahora y qué traen las próximas horas",
+  "hero": "La temperatura bajo el nombre del lugar",
+  "archetype": "number",
+  "palette": "violeta oscuro, crema y amarillo",
+  "type": "default, temperatura 34, filas 15"
+ },
+ "hosts": ["api.open-meteo.com"],
+ "location": true,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  { "kind": "clock", "origin": "inferred", "every": 60 },
+  { "kind": "poll", "origin": "inferred", "minutes": 30 }
+ ]
+}
