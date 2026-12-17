@@ -1,0 +1,20 @@
+{"skill": "94bc71aa.f67ce662", "harness": "1.1", 
+ "name": "Mapas cerca",
+ "prompt": "Widget de Apple Maps: dónde estoy y atajos para buscar cerca (gasolina, parking, café, comer, farmacia, taller), estilo panel de salidas en violeta, crema y amarillo, en español.",
+ "look": {
+  "level": 3,
+  "style": "Señales",
+  "idea": "Dónde estoy y atajos a Apple Maps",
+  "hero": "El nombre del lugar y fichas de búsqueda",
+  "archetype": "tiles",
+  "palette": "violeta oscuro, crema y amarillo",
+  "type": "default, lugar 28, fichas 15"
+ },
+ "hosts": ["maps.apple.com"],
+ "location": true,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  { "kind": "poll", "origin": "inferred", "minutes": 60 }
+ ]
+}
